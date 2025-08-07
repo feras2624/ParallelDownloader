@@ -13,7 +13,7 @@
 #include <thread>
 #include <iomanip>
 #include <unordered_map>
-
+#include <filesystem> 
 
 
 
@@ -35,7 +35,7 @@ std::string start_download_thread(const std::string& url);
 
 
 size_t discard_data(void* ptr, size_t size, size_t nmemb, void* userdata);
-
+std::string get_filename_from_url(const std::string& id,const std::string& url);
 
 
 curl_off_t get_file_size(const std::string& url);

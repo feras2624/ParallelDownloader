@@ -91,15 +91,35 @@ size_t write_data(void *ptr, size_t size, size_t nmemb, FILE *stream) {
 }
 
 
+std::string get_filename_from_url(const std::string& id ,const std::string& url) {
+    // Find the last slash
+    size_t pos = url.find_last_of("/\\");
+    if (pos == std::string::npos) {
+        // No slash found, return the whole URL (fallback)
+        return "download_" + id;
+    }
+    std::string filename =  id + "_"  + url.substr(pos + 1) ;
+    if (filename.empty()) {
+        // URL ends with a slash, fallback name
+        return "download_" + id;
+    }
+    return filename;
+}
+
+
 void merge_parts(const std::string& output_file, int num_parts) {
-    std::ofstream out(output_file, std::ios::binary);
+
+    std::filesystem::create_directories("./downloads");  // Ensure directory exists
+
+    std::string full_output_path = "./downloads/" + output_file;
+    std::ofstream out(full_output_path, std::ios::binary);
 
     for (int i = 0; i < num_parts; ++i) {
-        std::string filename = "part" + std::to_string(i) + ".tmp";
+        std::string filename = "./tmp/" + output_file +"_part_" + std::to_string(i) + ".tmp";
         std::ifstream in(filename, std::ios::binary);
         out << in.rdbuf();
         in.close();
-        std::remove(filename.c_str());
+        std::filesystem::remove(filename.c_str());
     }
 
     out.close();
@@ -166,10 +186,14 @@ int perform_download(const std::string& id,const std::string& url) {
         return -1;}
 
     std::cout<<"Size : "<<static_cast<curl_off_t>(fs)<<" \n";
-
+    std::string output_filename;
+    output_filename=get_filename_from_url(id,url);
     curl_off_t chunk_size = fs / num;
     CURLM* multi_handle = curl_multi_init();
     std::vector<DownloadPart> parts;
+    std::filesystem::create_directories("./tmp");  // Ensure directory exists
+
+    std::string full_tmp_path;
 //std::vector<std::unique_ptr<ProgressData>> progress_data_list;
     {
         std::lock_guard<std::mutex> lock(progress_mutex);
@@ -177,19 +201,20 @@ int perform_download(const std::string& id,const std::string& url) {
     }
 
 
-
+std::string filename;
     for (int i = 0; i < num; ++i) {
         curl_off_t start = i * chunk_size;
         curl_off_t end = (i == num - 1) ? fs - 1 : (start + chunk_size - 1);
         std::string range = std::to_string(start) + "-" + std::to_string(end);
-        std::string filename = "part" + std::to_string(i) + ".tmp";
-
+        filename = output_filename +"_part_" + std::to_string(i) + ".tmp";
+        full_tmp_path="./tmp/"+filename;
         auto pdata = std::make_unique<ProgressData>();
         pdata->part_id = i;
+        pdata->filename= output_filename;
         pdata->start_time = std::chrono::steady_clock::now();
 
 
-        FILE* file = fopen(filename.c_str(), "wb");
+        FILE* file = fopen(full_tmp_path.c_str(), "wb");
         if(!file){
             std::cerr<<"Can't open file !!\n";
             //fclose(file);
@@ -254,6 +279,10 @@ std::string start_download_thread(const std::string& url) {
     std::thread([url, id]() {
         std::cout << "[" << id << "] Starting download: " << url << std::endl;
         perform_download(id,url);
+        {
+    std::lock_guard<std::mutex> lock(progress_mutex);
+    progress_map.erase(id);  // Clean up
+}
         std::cout << "[" << id << "] Download complete." << std::endl;
     }).detach();
 

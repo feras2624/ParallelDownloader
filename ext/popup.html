@@ -1,0 +1,87 @@
+<!-- popup.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Downloads</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 10px;
+      width: 300px;
+    }
+
+  .status-check {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background-color: #f3f4f6;
+  }
+
+  .status-icon {
+    font-size: 16px;
+    margin-right: 6px;
+  }
+
+  .status-online {
+    color: green;
+  }
+
+  .status-offline {
+    color: red;
+  }
+
+  .status-checking {
+    color: gray;
+  }
+  .status-icon {
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+}
+
+.download-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 15px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: #007bff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  user-select: none;
+}
+
+.download-btn:hover {
+  background-color: #0056b3;
+}
+
+.download-btn:active {
+  background-color: #00408d;
+}
+
+.download-btn:focus {
+  outline: 2px solid #00408d;
+  outline-offset: 2px;
+}
+
+  </style>
+</head>
+<body>
+<div id="server-status" class="status-check">
+  <span class="status-icon">⏳</span>
+  <span class="status-text">Checking server...</span>
+</div>
+
+<button id="open-downloads" class="download-btn">📁 Open Downloads</button>
+  <script src="popup.js"></script>
+
+</body>
+</html>

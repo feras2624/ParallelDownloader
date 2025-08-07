@@ -26,29 +26,43 @@ svr.Post("/download", [](const httplib::Request& req, httplib::Response& res) {
     }
 });
 
-svr.Get(R"(/progress/(\w+))", [](const httplib::Request& req, httplib::Response& res) {
+svr.Get("/progress", [](const httplib::Request& req, httplib::Response& res) {
     std::string id = req.matches[1];
     std::lock_guard<std::mutex> lock(progress_mutex);
-    auto it = progress_map.find(id);
-    if (it == progress_map.end()) {
-        res.status = 404;
-        res.set_content("{\"error\": \"Download ID not found\"}", "application/json");
-        return;
-    }
 
-    curl_off_t total = 0, downloaded = 0;
-    for (const auto& pdata : it->second) {
+    json j = json::array();
+curl_off_t total = 0, downloaded = 0;
+double max_elapsed = 0.0;
+auto now = std::chrono::steady_clock::now();
+    for (const auto& [id, progress] : progress_map) {
+    total = 0; downloaded = 0;
+    for (const auto& pdata : progress) {
         total += pdata->total_bytes;
         downloaded += pdata->downloaded_bytes;
+        std::chrono::duration<double> elapsed = now - pdata->start_time;
+        if (elapsed.count() > max_elapsed) {
+            max_elapsed = elapsed.count();  // use max to avoid fast parts skewing ETA
+        }
     }
+    double speed = (max_elapsed > 0) ? downloaded / max_elapsed : 0;
+    double eta = (speed > 0 && total > 0) ? (total - downloaded) / speed : -1;
+           //int percent = total > 0 ? static_cast<int>(100.0 * downloaded / total) : 0;
+            j.push_back({
+                {"filename",progress[0]->filename},
+                {"downloaded", downloaded},
+                {"total_size",total},
+                {"speed",speed},
+                {"eta",eta}
+            }); 
+}
 
-    int percent = total > 0 ? static_cast<int>(100.0 * downloaded / total) : 0;
-
-    json j;
-    j["progress"] = percent;
     res.set_content(j.dump(), "application/json");
 });
 
+svr.Get("/server_status", [](const httplib::Request& req,httplib::Response& res) {
+        res.status = 200;
+        res.set_content("{\"status\": \"Runing\"}", "application/json");
+});
 
     std::cout << "Server running on http://"<<host<<":"<<port<<"\n";
     svr.listen(host, port);

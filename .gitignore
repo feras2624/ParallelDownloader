@@ -1,3 +1,5 @@
 down.bak
 downloader_standalone
 downloader_server
+tmp/
+downloads/

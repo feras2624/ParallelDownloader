@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Download Status</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 1em; }
+    .file { margin-bottom: 1em; }
+    .progress-bar {
+      width: 100%;
+      background: #ddd;
+      height: 20px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-bar > div {
+      height: 100%;
+      background: green;
+      text-align: center;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h2> ## Download Status</h2>
+  <div id="status-container"></div>
+
+  <script src="status.js"></script>
+</body>
+</html>
